@@ -173,8 +173,10 @@ function CustomDrawPage() {
               className="w-full bg-ink-900/60 border border-ink-700 rounded-2xl p-5 flex items-center justify-between hover:border-ink-600 transition-colors"
             >
               <div className="text-left">
-                <p className="font-serif-tc text-cream-50">自動解讀</p>
-                <p className="text-xs text-cream-200/50 mt-1">選牌完成後立即顯示 AI 解讀</p>
+                <p className="font-serif-tc text-cream-50">
+                    {autoInterpret ? '自動解讀' : '手動解讀'}
+                </p>
+                <p className="text-xs text-cream-200/50 mt-1">{autoInterpret ? '選牌完成後立即顯示 AI 解讀' : '需點擊按鈕才顯示 AI 解讀'}</p>
               </div>
               <div className={`w-14 h-7 rounded-full p-1 transition-colors ${
                 autoInterpret ? 'bg-ember-500' : 'bg-ink-700'
@@ -288,7 +290,7 @@ function CustomDrawPage() {
           </div>
         )}
 
-        {showInterpretation && !isInterpreting && interpretation && !savedId && (
+        {(!autoInterpret || (showInterpretation && !isInterpreting && interpretation)) && !savedId && (
           <div className="bg-ink-900/60 border border-ink-700 rounded-2xl p-6 mb-8">
             <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70 mb-4">
               · YOUR REFLECTION 你的紀錄
