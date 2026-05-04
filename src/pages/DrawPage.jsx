@@ -264,7 +264,7 @@ function DrawPage() {
                     ) : (
                       <>
                         <p className="text-ember-400 text-sm flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-ember-400 shadow-[0_0_10px_rgba(255,122,31,0.8)]"></span>
+                          <span className="w-2 h-2 rounded-full bg-ember-400 shadow-[0_0_10px_rgba(212,165,116,0.6)]"></span>
                           已保存到日記
                         </p>
                         <button

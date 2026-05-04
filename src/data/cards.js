@@ -321,7 +321,7 @@ export const cards = [
     suit: 'wands',
     nameEn: 'Nine of Wands',
     nameZh: '權杖九',
-    image: '/cards/wands09.jpg',
+    image: `${import.meta.env.BASE_URL}cards/wands09.jpg`,
     upright: { keywords: ['堅持', '最後防線', '韌性', '警覺'] },
     reversed: { keywords: ['筋疲力盡', '放棄', '偏執', '抵抗無力'] },
   },
@@ -868,4 +868,76 @@ export function drawRandomCards(n) {
     ...card,
     isReversed: Math.random() < 0.5,
   }))
+}
+// ============================================================
+// 手動選牌專用：依條件查詢牌
+// ============================================================
+
+// 大牌中文名(順序對應 0~21)
+export const MAJOR_CARDS = [
+  { number: 0, id: 'fool', nameZh: '愚者' },
+  { number: 1, id: 'magician', nameZh: '魔術師' },
+  { number: 2, id: 'high_priestess', nameZh: '女祭司' },
+  { number: 3, id: 'empress', nameZh: '皇后' },
+  { number: 4, id: 'emperor', nameZh: '皇帝' },
+  { number: 5, id: 'hierophant', nameZh: '教皇' },
+  { number: 6, id: 'lovers', nameZh: '戀人' },
+  { number: 7, id: 'chariot', nameZh: '戰車' },
+  { number: 8, id: 'strength', nameZh: '力量' },
+  { number: 9, id: 'hermit', nameZh: '隱者' },
+  { number: 10, id: 'wheel_of_fortune', nameZh: '命運之輪' },
+  { number: 11, id: 'justice', nameZh: '正義' },
+  { number: 12, id: 'hanged_man', nameZh: '吊人' },
+  { number: 13, id: 'death', nameZh: '死神' },
+  { number: 14, id: 'temperance', nameZh: '節制' },
+  { number: 15, id: 'devil', nameZh: '惡魔' },
+  { number: 16, id: 'tower', nameZh: '高塔' },
+  { number: 17, id: 'star', nameZh: '星星' },
+  { number: 18, id: 'moon', nameZh: '月亮' },
+  { number: 19, id: 'sun', nameZh: '太陽' },
+  { number: 20, id: 'judgement', nameZh: '審判' },
+  { number: 21, id: 'world', nameZh: '世界' },
+]
+
+// 小牌花色資訊
+export const SUITS = [
+  { id: 'wands', nameZh: '權杖' },
+  { id: 'cups', nameZh: '聖杯' },
+  { id: 'swords', nameZh: '寶劍' },
+  { id: 'pentacles', nameZh: '錢幣' },
+]
+
+// 小牌階級(1~10 + 4 張宮廷牌)
+export const RANKS = [
+  { suffix: 'ace', label: '一', number: 1 },
+  { suffix: 'two', label: '二', number: 2 },
+  { suffix: 'three', label: '三', number: 3 },
+  { suffix: 'four', label: '四', number: 4 },
+  { suffix: 'five', label: '五', number: 5 },
+  { suffix: 'six', label: '六', number: 6 },
+  { suffix: 'seven', label: '七', number: 7 },
+  { suffix: 'eight', label: '八', number: 8 },
+  { suffix: 'nine', label: '九', number: 9 },
+  { suffix: 'ten', label: '十', number: 10 },
+  { suffix: 'page', label: '侍者', number: 11 },
+  { suffix: 'knight', label: '騎士', number: 12 },
+  { suffix: 'queen', label: '皇后', number: 13 },
+  { suffix: 'king', label: '國王', number: 14 },
+]
+
+/**
+ * 依條件取得卡牌
+ * 大牌:getCardByCriteria('major', null, 7)        // 戰車
+ * 小牌:getCardByCriteria('minor', 'wands', 'ace') // 權杖一
+ *      getCardByCriteria('minor', 'cups', 'queen')// 聖杯皇后
+ */
+export function getCardByCriteria(arcana, suit, rankOrNumber) {
+  if (arcana === 'major') {
+    return cards.find(c => c.arcana === 'major' && c.number === rankOrNumber)
+  }
+  if (arcana === 'minor') {
+    const id = `${suit}_${rankOrNumber}`
+    return cards.find(c => c.id === id)
+  }
+  return null
 }

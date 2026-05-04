@@ -1,33 +1,38 @@
 @import "tailwindcss";
 
 @theme {
-  /* 配色：深底 + 橘紅光暈 + 米白點綴 */
-  --color-ink-950: #0a0908;
-  --color-ink-900: #141210;
-  --color-ink-800: #1f1c19;
-  --color-ink-700: #2a2622;
-  --color-ink-600: #3a342e;
-  
-  --color-ember-50: #fff4e6;
-  --color-ember-100: #ffe0b8;
-  --color-ember-200: #ffc285;
-  --color-ember-300: #ff9f4d;
-  --color-ember-400: #ff7a1f;
-  --color-ember-500: #e85d0c;
-  --color-ember-600: #c2440a;
-  --color-ember-700: #8f3208;
-  
-  --color-blood-500: #d63f2a;
-  --color-blood-600: #b02e1f;
-  
-  --color-cream-50: #f5ede0;
-  --color-cream-100: #ebe0cc;
-  --color-cream-200: #d9c8a8;
-  
   /* 字體 */
+  --font-display: "Cinzel", serif;
   --font-serif-tc: "Noto Serif TC", serif;
-  --font-display: "Cinzel", "Noto Serif TC", serif;
   --font-mono: "JetBrains Mono", monospace;
+
+  /* 背景層 — 暖深棕(取代純黑) */
+  --color-ink-950: #1A1410;
+  --color-ink-900: #221A14;
+  --color-ink-800: #2E251D;
+  --color-ink-700: #3A2F25;
+  --color-ink-600: #4A3D31;
+
+  /* 主色系 — 柔霧琥珀(取代鮮橘紅) */
+  --color-ember-50:  #F5E8D5;
+  --color-ember-100: #EDD9BC;
+  --color-ember-200: #E8C9A0;
+  --color-ember-300: #DCB689;
+  --color-ember-400: #D4A574;
+  --color-ember-500: #B88A5C;
+  --color-ember-600: #9B7048;
+  --color-ember-700: #75543A;
+
+  /* 文字色 — 暖米色系 */
+  --color-cream-50:  #F5EDE0;
+  --color-cream-100: #E8DCC8;
+  --color-cream-200: #D9CDB8;
+  --color-cream-300: #B5A78E;
+
+  /* 警示紅 — 柔磚紅 */
+  --color-blood-500: #B85A4A;
+  --color-blood-600: #9B4A3D;
+  --color-blood-700: #7E3D32;
 }
 
 /* 全域基底 */
@@ -42,15 +47,16 @@ html, body {
 
 /* 全域氛圍背景：深底 + 橘紅光暈 + 微網格 */
 body::before {
-  content: "";
+  content: '';
   position: fixed;
   inset: 0;
-  z-index: -2;
-  background: 
-    radial-gradient(circle at 15% 20%, rgba(255, 122, 31, 0.12), transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(214, 63, 42, 0.10), transparent 50%),
-    radial-gradient(circle at 50% 110%, rgba(255, 159, 77, 0.08), transparent 55%);
+  background: radial-gradient(
+    ellipse at top,
+    rgba(212, 165, 116, 0.08) 0%,
+    transparent 60%
+  );
   pointer-events: none;
+  z-index: 0;
 }
 
 body::after {
@@ -59,8 +65,8 @@ body::after {
   inset: 0;
   z-index: -1;
   background-image: 
-    linear-gradient(rgba(245, 237, 224, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(245, 237, 224, 0.025) 1px, transparent 1px);
+    linear-gradient(rgba(245, 237, 224, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(245, 237, 224, 0.02) 1px, transparent 1px);
   background-size: 48px 48px;
   pointer-events: none;
   mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);

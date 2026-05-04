@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAllEntries, updateEntry, deleteEntry, formatDate } from '../services/storageService'
+import SearchPanel from '../components/SearchPanel'
 
 function JournalPage() {
   const navigate = useNavigate()
@@ -10,7 +11,14 @@ function JournalPage() {
   const [editedNote, setEditedNote] = useState('')
   const [confirmDeleteId, setConfirmDeleteId] = useState(null)
 
-  // 載入所有日記
+  // 搜尋狀態
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [filters, setFilters] = useState({
+    text: '',
+    scopes: ['question', 'interpretation', 'note', 'date'],
+    cardIds: [],
+  })
+
   const loadEntries = () => {
     setEntries(getAllEntries())
   }
@@ -19,26 +27,22 @@ function JournalPage() {
     loadEntries()
   }, [])
 
-  // 切換展開
   const toggleExpand = (id) => {
-    if (editingId === id) return // 編輯中不收合
+    if (editingId === id) return
     setExpandedId(expandedId === id ? null : id)
   }
 
-  // 開始編輯
   const startEdit = (entry) => {
     setEditingId(entry.id)
     setEditedNote(entry.userNote || '')
     setExpandedId(entry.id)
   }
 
-  // 取消編輯
   const cancelEdit = () => {
     setEditingId(null)
     setEditedNote('')
   }
 
-  // 保存編輯
   const saveEdit = (id) => {
     updateEntry(id, { userNote: editedNote.trim() })
     setEditingId(null)
@@ -46,7 +50,6 @@ function JournalPage() {
     loadEntries()
   }
 
-  // 刪除確認
   const handleDelete = (id) => {
     deleteEntry(id)
     setConfirmDeleteId(null)
@@ -54,7 +57,47 @@ function JournalPage() {
     loadEntries()
   }
 
-  // ===== 空狀態 =====
+  // ===== 篩選邏輯(AND) =====
+  const filteredEntries = useMemo(() => {
+    const text = filters.text.trim().toLowerCase()
+    const hasTextFilter = text.length > 0
+    const hasCardFilter = filters.cardIds.length > 0
+
+    if (!hasTextFilter && !hasCardFilter) return entries
+
+    return entries.filter(entry => {
+      // 文字篩選
+      if (hasTextFilter) {
+        let matched = false
+        if (filters.scopes.includes('date')) {
+          if (formatDate(entry.createdAt).toLowerCase().includes(text)) matched = true
+        }
+        if (!matched && filters.scopes.includes('question')) {
+          if ((entry.question || '').toLowerCase().includes(text)) matched = true
+        }
+        if (!matched && filters.scopes.includes('interpretation')) {
+          if ((entry.interpretation || '').toLowerCase().includes(text)) matched = true
+        }
+        if (!matched && filters.scopes.includes('note')) {
+          if ((entry.userNote || '').toLowerCase().includes(text)) matched = true
+        }
+        if (!matched) return false
+      }
+
+      // 牌面篩選 — 必須包含所有指定的牌(AND)
+      if (hasCardFilter) {
+        const entryCardIds = entry.cards.map(c => c.id)
+        const allMatched = filters.cardIds.every(id => entryCardIds.includes(id))
+        if (!allMatched) return false
+      }
+
+      return true
+    })
+  }, [entries, filters])
+
+  const isFiltering = filters.text.trim() !== '' || filters.cardIds.length > 0
+
+  // ===== 空狀態(沒有任何日記) =====
   if (entries.length === 0) {
     return (
       <div className="min-h-screen px-6 pt-32 pb-16">
@@ -75,7 +118,7 @@ function JournalPage() {
             <div className="relative w-24 h-24 mx-auto mb-8">
               <div className="absolute inset-0 rounded-full bg-gradient-to-br from-ember-400 to-ember-700 blur-2xl opacity-30"></div>
               <div className="relative w-24 h-24 rounded-full bg-gradient-to-br from-ink-800 to-ink-950 border border-ember-500/30 flex items-center justify-center">
-                <div className="w-3 h-3 rounded-full bg-ember-400 shadow-[0_0_15px_rgba(255,122,31,0.8)]"></div>
+                <div className="w-3 h-3 rounded-full bg-ember-400 shadow-[0_0_15px_rgba(212,165,116,0.6)]"></div>
               </div>
             </div>
 
@@ -89,7 +132,7 @@ function JournalPage() {
 
             <button
               onClick={() => navigate('/')}
-              className="px-8 py-3 bg-ember-500 hover:bg-ember-400 text-ink-950 rounded-xl font-mono text-xs tracking-[0.3em] font-bold shadow-[0_0_30px_rgba(255,122,31,0.3)] transition-colors"
+              className="px-8 py-3 bg-ember-500 hover:bg-ember-400 text-ink-950 rounded-xl font-mono text-xs tracking-[0.3em] font-bold shadow-[0_0_30px_rgba(212,165,116,0.25)] transition-colors"
             >
               · DRAW NOW · 立即抽牌
             </button>
@@ -102,10 +145,10 @@ function JournalPage() {
   // ===== 日記列表 =====
   return (
     <div className="min-h-screen px-6 pt-32 pb-16">
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-4xl mx-auto">
 
         {/* 標題 */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <p className="font-mono text-xs tracking-[0.4em] text-ember-400/70 mb-3">
             · CHAPTER · 02
           </p>
@@ -116,13 +159,50 @@ function JournalPage() {
             T H E · A R C H I V E
           </p>
           <p className="text-cream-200/40 text-xs mt-4 font-mono tracking-widest">
-            · {entries.length} {entries.length === 1 ? 'ENTRY' : 'ENTRIES'} ·
+            · {isFiltering ? `${filteredEntries.length} / ${entries.length}` : entries.length} {entries.length === 1 ? 'ENTRY' : 'ENTRIES'} ·
           </p>
         </div>
 
+        {/* 搜尋按鈕 / 收合控制 */}
+        <div className="flex justify-end mb-4">
+          <button
+            onClick={() => setSearchOpen(!searchOpen)}
+            className={`px-4 py-2 rounded-xl font-mono text-xs tracking-[0.3em] border transition-colors ${
+              searchOpen || isFiltering
+                ? 'bg-ember-500/15 border-ember-400 text-ember-300'
+                : 'bg-ink-900/60 border-ink-700 text-cream-200/60 hover:border-ink-600'
+            }`}
+          >
+            🔍 搜尋
+            {isFiltering && !searchOpen && (
+              <span className="ml-2 text-ember-400">·</span>
+            )}
+          </button>
+        </div>
+
+        {/* 搜尋面板 */}
+        <SearchPanel
+          isOpen={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          filters={filters}
+          onChange={setFilters}
+        />
+
+        {/* 沒有符合搜尋結果 */}
+        {filteredEntries.length === 0 && isFiltering && (
+          <div className="bg-ink-900/40 border border-ink-700 border-dashed rounded-2xl p-12 text-center">
+            <p className="text-cream-200/60 text-sm font-serif-tc">
+              沒有符合條件的日記
+            </p>
+            <p className="text-cream-200/40 text-xs mt-2">
+              試試調整搜尋關鍵字或篩選條件
+            </p>
+          </div>
+        )}
+
         {/* 日記列表 */}
         <div className="space-y-5">
-          {entries.map((entry) => {
+          {filteredEntries.map((entry) => {
             const isExpanded = expandedId === entry.id
             const isEditing = editingId === entry.id
             const isConfirmingDelete = confirmDeleteId === entry.id
@@ -134,63 +214,63 @@ function JournalPage() {
                   isExpanded ? 'border-ember-400/50' : 'border-ink-700 hover:border-ink-600'
                 }`}
               >
-                {/* 卡片標頭(可點擊展開) */}
                 <button
                   onClick={() => toggleExpand(entry.id)}
                   className="w-full text-left p-6 cursor-pointer"
                 >
-                  <div className="flex items-start justify-between gap-4 mb-4">
-                    <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70">
-                      {formatDate(entry.createdAt)}
-                    </p>
-                    <span className={`text-cream-200/40 text-xs transition-transform ${
+                  <div className="flex items-stretch gap-6">
+                    <div className="flex-1 min-w-0">
+                      <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70">
+                        {formatDate(entry.createdAt)}
+                      </p>
+
+                      <div className="mt-3 font-serif-tc">
+                        {entry.question ? (
+                          <p className="text-cream-50 text-base leading-relaxed">
+                            「{entry.question}」
+                          </p>
+                        ) : (
+                          <p className="text-cream-200/40 text-sm italic">
+                            (未輸入問題)
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex gap-3 items-start shrink-0 w-[324px] justify-center">
+                      {entry.cards.map((card, idx) => (
+                        <div key={idx} className="flex flex-col items-center">
+                          <div className="w-24 h-36 rounded-lg overflow-hidden border border-ink-600 bg-ink-950 shadow-lg">
+                            <img
+                              src={card.image}
+                              alt={card.nameZh}
+                              className="w-full h-full object-cover"
+                              style={{ transform: card.isReversed ? 'rotate(180deg)' : 'none' }}
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-cream-100 font-serif-tc">
+                            {card.nameZh}
+                          </p>
+                          <p className={`text-[10px] font-mono mt-0.5 ${
+                            card.isReversed ? 'text-blood-500' : 'text-ember-400'
+                          }`}>
+                            {card.isReversed ? '逆位' : '正位'}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <span className={`text-cream-200/40 text-xs transition-transform self-start mt-1 shrink-0 ${
                       isExpanded ? 'rotate-180' : ''
                     }`}>
                       ▼
                     </span>
                   </div>
-
-                  {/* 完整問題(不是摘要) */}
-                  {entry.question ? (
-                    <p className="text-cream-50 text-base font-serif-tc leading-relaxed mb-4">
-                      「{entry.question}」
-                    </p>
-                  ) : (
-                    <p className="text-cream-200/40 text-sm italic mb-4">
-                      （未輸入問題)
-                    </p>
-                  )}
-
-                  {/* 牌縮圖列 */}
-                  <div className="flex gap-3">
-                    {entry.cards.map((card, idx) => (
-                      <div key={idx} className="flex flex-col items-center">
-                        <div className="w-16 h-24 rounded-md overflow-hidden border border-ink-600 bg-ink-950">
-                          <img
-                            src={card.image}
-                            alt={card.nameZh}
-                            className="w-full h-full object-cover"
-                            style={{ transform: card.isReversed ? 'rotate(180deg)' : 'none' }}
-                          />
-                        </div>
-                        <p className="mt-1.5 text-[10px] text-cream-100 font-serif-tc">
-                          {card.nameZh}
-                        </p>
-                        <p className={`text-[9px] font-mono ${
-                          card.isReversed ? 'text-blood-500' : 'text-ember-400'
-                        }`}>
-                          {card.isReversed ? '逆位' : '正位'}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
                 </button>
 
-                {/* 展開內容 */}
                 {isExpanded && (
                   <div className="px-6 pb-6 border-t border-ink-700/60 pt-6 animate-[fadeIn_0.4s_ease-out]">
 
-                    {/* AI 解讀 */}
                     {entry.interpretation && (
                       <div className="mb-6">
                         <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70 mb-3">
@@ -202,7 +282,6 @@ function JournalPage() {
                       </div>
                     )}
 
-                    {/* 使用者紀錄(可編輯) */}
                     <div className="mb-6">
                       <div className="flex items-center justify-between mb-3">
                         <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70">
@@ -224,7 +303,7 @@ function JournalPage() {
                             value={editedNote}
                             onChange={(e) => setEditedNote(e.target.value)}
                             rows={6}
-                            placeholder="寫下你自己的解讀、心情、或對牌面的想法⋯⋯"
+                            placeholder="今天的我覺得⋯⋯"
                             className="w-full bg-ink-950/50 border border-ember-400/60 focus:border-ember-400 rounded-xl px-4 py-3 text-cream-50 placeholder-cream-200/30 outline-none resize-none font-serif-tc text-sm"
                             autoFocus
                           />
@@ -250,7 +329,7 @@ function JournalPage() {
                           </div>
                         ) : (
                           <p className="text-cream-200/40 text-sm italic bg-ink-950/40 rounded-xl p-5 border border-ink-700 border-dashed">
-                            （未撰寫紀錄,點「編輯」開始撰寫)
+                            (未撰寫紀錄,點「編輯」開始撰寫)
                           </p>
                         )
                       )}
@@ -262,7 +341,6 @@ function JournalPage() {
                       )}
                     </div>
 
-                    {/* 刪除區 */}
                     {!isEditing && (
                       <div className="pt-4 border-t border-ink-700/60">
                         {!isConfirmingDelete ? (
@@ -302,7 +380,6 @@ function JournalPage() {
           })}
         </div>
 
-        {/* 底部裝飾 */}
         <p className="text-center mt-12 font-mono text-[10px] tracking-[0.4em] text-cream-200/30">
           · END OF ARCHIVE ·
         </p>

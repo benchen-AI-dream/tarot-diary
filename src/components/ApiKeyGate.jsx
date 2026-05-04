@@ -35,12 +35,12 @@ function ApiKeyGate({ children }) {
 
       {/* 遮罩 */}
       <div className="fixed inset-0 z-[100] bg-ink-950/80 backdrop-blur-sm flex items-center justify-center p-6 animate-[fadeIn_0.4s_ease-out]">
-        <div className="max-w-md w-full bg-ink-900 border border-ember-400/30 rounded-2xl p-8 shadow-[0_0_60px_rgba(255,122,31,0.15)]">
+        <div className="max-w-md w-full bg-ink-900 border border-ember-400/30 rounded-2xl p-8 shadow-[0_0_60px_rgba(212,165,116,0.12)]">
 
           {/* 發光球體 */}
           <div className="relative w-20 h-20 mx-auto mb-6">
             <div className="absolute inset-0 rounded-full bg-gradient-to-br from-ember-300 to-ember-700 blur-2xl opacity-50"></div>
-            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-ember-300 via-ember-500 to-ember-700 shadow-[0_0_40px_rgba(255,122,31,0.6)] flex items-center justify-center">
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-ember-300 via-ember-500 to-ember-700 shadow-[0_0_40px_rgba(212,165,116,0.4)] flex items-center justify-center">
               <div className="w-3 h-3 rounded-full bg-cream-50"></div>
             </div>
           </div>
@@ -66,7 +66,7 @@ function ApiKeyGate({ children }) {
           <div className="flex flex-col gap-2.5">
             <button
               onClick={handleGoSettings}
-              className="w-full py-3 bg-ember-500 hover:bg-ember-400 text-ink-950 rounded-xl font-mono text-xs tracking-[0.3em] font-bold shadow-[0_0_30px_rgba(255,122,31,0.3)] transition-colors"
+              className="w-full py-3 bg-ember-500 hover:bg-ember-400 text-ink-950 rounded-xl font-mono text-xs tracking-[0.3em] font-bold shadow-[0_0_30px_rgba(212,165,116,0.25)] transition-colors"
             >
               · SET UP · 立即設定
             </button>
