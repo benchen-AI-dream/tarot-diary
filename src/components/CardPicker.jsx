@@ -1,8 +1,9 @@
-import { useState, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Picker from 'react-mobile-picker'
 import { MAJOR_CARDS, SUITS, RANKS, getCardByCriteria } from '../data/cards'
 
-function CardPicker({ cardIndex, totalCount, excludeIds = [], onConfirm, onCancel }) {
+function CardPicker({ cardIndex, totalCount, excludeIds = [], majorOnly = false, positionLabel = null, onConfirm, onCancel }) {
+  // 是否牌陣強制只能用大牌
   const [arcana, setArcana] = useState('major')
   const [majorNumber, setMajorNumber] = useState(0)
   const [suit, setSuit] = useState('wands')
@@ -11,6 +12,13 @@ function CardPicker({ cardIndex, totalCount, excludeIds = [], onConfirm, onCance
 
   // 滑鼠拖曳支援
   const dragRef = useRef({ isDragging: false, startY: 0, accumulated: 0 })
+
+  // 如果是 majorOnly,確保 arcana 鎖在 major
+  useEffect(() => {
+    if (majorOnly && arcana !== 'major') {
+      setArcana('major')
+    }
+  }, [majorOnly, arcana])
 
   const selectedCard = arcana === 'major'
     ? getCardByCriteria('major', null, majorNumber)
@@ -39,7 +47,6 @@ function CardPicker({ cardIndex, totalCount, excludeIds = [], onConfirm, onCance
   const currentRankValue = RANKS.find(r => r.suffix === rankSuffix)?.label || '一'
 
   // ===== 滑鼠拖曳 → 觸發滾輪事件 =====
-  // 找到目標欄位(suit / rank / number),分發 wheel 事件
   const handleMouseDown = (e) => {
     dragRef.current.isDragging = true
     dragRef.current.startY = e.clientY
@@ -54,11 +61,9 @@ function CardPicker({ cardIndex, totalCount, excludeIds = [], onConfirm, onCance
     dragRef.current.accumulated += deltaY
     dragRef.current.startY = e.clientY
 
-    // 累積到一個門檻才觸發一次滾動
     const threshold = 54
     if (Math.abs(dragRef.current.accumulated) >= threshold) {
       const direction = dragRef.current.accumulated > 0 ? 1 : -1
-      // 找到滑鼠下方的 column 元素,模擬 wheel 事件
       const elem = document.elementFromPoint(e.clientX, e.clientY)
       const column = elem?.closest('[role="listbox"]') || elem?.closest('.picker-column')
       if (column) {
@@ -98,35 +103,54 @@ function CardPicker({ cardIndex, totalCount, excludeIds = [], onConfirm, onCance
           <p className="font-mono text-xs tracking-[0.4em] text-ember-400/70 mb-2">
             · CARD · {String(cardIndex + 1).padStart(2, '0')} / {String(totalCount).padStart(2, '0')}
           </p>
-          <h2 className="font-display text-2xl text-cream-50">
-            選擇第 {cardIndex + 1} 張牌
-          </h2>
+          {/* 時間流的位置標籤(若有) */}
+          {positionLabel ? (
+            <h2 className="font-display text-2xl text-cream-50">
+              請選擇代表「<span className="text-ember-300">{positionLabel}</span>」的牌
+            </h2>
+          ) : (
+            <h2 className="font-display text-2xl text-cream-50">
+              選擇第 {cardIndex + 1} 張牌
+            </h2>
+          )}
         </div>
 
-        <div className="flex gap-2 mb-6">
-          <button
-            onClick={() => setArcana('major')}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-serif-tc tracking-widest transition-colors ${
-              arcana === 'major'
-                ? 'bg-ember-500/20 border border-ember-400 text-ember-300'
-                : 'bg-ink-800 border border-ink-700 text-cream-200/60'
-            }`}
-          >
-            大阿爾克那
-          </button>
-          <button
-            onClick={() => setArcana('minor')}
-            className={`flex-1 py-2.5 rounded-lg text-sm font-serif-tc tracking-widest transition-colors ${
-              arcana === 'minor'
-                ? 'bg-ember-500/20 border border-ember-400 text-ember-300'
-                : 'bg-ink-800 border border-ink-700 text-cream-200/60'
-            }`}
-          >
-            小阿爾克那
-          </button>
-        </div>
+        {/* 大牌/小牌切換:是否牌陣會隱藏這個 */}
+        {!majorOnly && (
+          <div className="flex gap-2 mb-6">
+            <button
+              onClick={() => setArcana('major')}
+              className={`flex-1 py-2.5 rounded-lg text-sm font-serif-tc tracking-widest transition-colors ${
+                arcana === 'major'
+                  ? 'bg-ember-500/20 border border-ember-400 text-ember-300'
+                  : 'bg-ink-800 border border-ink-700 text-cream-200/60'
+              }`}
+            >
+              大阿爾克那
+            </button>
+            <button
+              onClick={() => setArcana('minor')}
+              className={`flex-1 py-2.5 rounded-lg text-sm font-serif-tc tracking-widest transition-colors ${
+                arcana === 'minor'
+                  ? 'bg-ember-500/20 border border-ember-400 text-ember-300'
+                  : 'bg-ink-800 border border-ink-700 text-cream-200/60'
+              }`}
+            >
+              小阿爾克那
+            </button>
+          </div>
+        )}
 
-        {/* 滾筒區 (套上滑鼠拖曳支援) */}
+        {/* 是否牌陣的提示文字 */}
+        {majorOnly && (
+          <div className="mb-5 text-center">
+            <p className="font-mono text-[10px] tracking-[0.3em] text-ember-400/70">
+              · MAJOR ARCANA ONLY · 僅限大阿爾克那
+            </p>
+          </div>
+        )}
+
+        {/* 滾筒區 */}
         <div
           className="bg-ink-950/60 rounded-xl p-4 mb-5 border border-ink-700 cursor-grab active:cursor-grabbing select-none"
           onMouseDown={handleMouseDown}

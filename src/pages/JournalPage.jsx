@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getAllEntries, updateEntry, deleteEntry, formatDate } from '../services/storageService'
+import { getSpreadById, getYesNoAnswer, SPREAD_TYPES } from '../data/cards'
 import SearchPanel from '../components/SearchPanel'
 
 function JournalPage() {
@@ -17,6 +18,7 @@ function JournalPage() {
     text: '',
     scopes: ['question', 'interpretation', 'note', 'date'],
     cardIds: [],
+    spreads: [],  // 牌陣篩選
   })
 
   const loadEntries = () => {
@@ -62,10 +64,17 @@ function JournalPage() {
     const text = filters.text.trim().toLowerCase()
     const hasTextFilter = text.length > 0
     const hasCardFilter = filters.cardIds.length > 0
+    const hasSpreadFilter = filters.spreads.length > 0
 
-    if (!hasTextFilter && !hasCardFilter) return entries
+    if (!hasTextFilter && !hasCardFilter && !hasSpreadFilter) return entries
 
     return entries.filter(entry => {
+      // 牌陣篩選
+      if (hasSpreadFilter) {
+        const entrySpread = entry.spread || 'single'  // 舊資料 fallback
+        if (!filters.spreads.includes(entrySpread)) return false
+      }
+
       // 文字篩選
       if (hasTextFilter) {
         let matched = false
@@ -95,7 +104,10 @@ function JournalPage() {
     })
   }, [entries, filters])
 
-  const isFiltering = filters.text.trim() !== '' || filters.cardIds.length > 0
+  const isFiltering =
+    filters.text.trim() !== '' ||
+    filters.cardIds.length > 0 ||
+    filters.spreads.length > 0
 
   // ===== 空狀態(沒有任何日記) =====
   if (entries.length === 0) {
@@ -207,6 +219,14 @@ function JournalPage() {
             const isEditing = editingId === entry.id
             const isConfirmingDelete = confirmDeleteId === entry.id
 
+            // 牌陣資訊
+            const spread = getSpreadById(entry.spread || 'single')
+            const isYesNo = entry.spread === SPREAD_TYPES.YESNO
+            const isTimeline = entry.spread === SPREAD_TYPES.TIMELINE
+            const yesNoAnswer = isYesNo && entry.cards.length > 0
+              ? getYesNoAnswer(entry.cards[0])
+              : null
+
             return (
               <div
                 key={entry.id}
@@ -218,13 +238,25 @@ function JournalPage() {
                   onClick={() => toggleExpand(entry.id)}
                   className="w-full text-left p-6 cursor-pointer"
                 >
+                  {/* 牌陣標籤(在最上方) */}
+                  <div className="flex items-center justify-between mb-3">
+                    <span className={`px-3 py-1 rounded-full text-[10px] font-mono tracking-[0.3em] border ${
+                      isYesNo
+                        ? 'bg-ember-500/10 border-ember-400/50 text-ember-300'
+                        : isTimeline
+                        ? 'bg-ember-500/10 border-ember-400/50 text-ember-300'
+                        : 'bg-ink-800 border-ink-600 text-cream-200/50'
+                    }`}>
+                      · {spread.nameZh}{spread.subtitleZh ? ` · ${spread.subtitleZh}` : ''}
+                    </span>
+                    <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70">
+                      {formatDate(entry.createdAt)}
+                    </p>
+                  </div>
+
                   <div className="flex items-stretch gap-6">
                     <div className="flex-1 min-w-0">
-                      <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70">
-                        {formatDate(entry.createdAt)}
-                      </p>
-
-                      <div className="mt-3 font-serif-tc">
+                      <div className="font-serif-tc">
                         {entry.question ? (
                           <p className="text-cream-50 text-base leading-relaxed">
                             「{entry.question}」
@@ -235,29 +267,54 @@ function JournalPage() {
                           </p>
                         )}
                       </div>
+
+                      {/* 是否牌陣的答案 */}
+                      {yesNoAnswer && (
+                        <div className={`inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full border ${
+                          yesNoAnswer === '是'
+                            ? 'border-ember-400 bg-ember-500/10 text-ember-300'
+                            : 'border-blood-500/60 bg-blood-600/10 text-blood-500'
+                        }`}>
+                          <span className="font-mono text-[10px] tracking-[0.3em] opacity-70">
+                            ANSWER
+                          </span>
+                          <span className="font-display text-xl font-bold tracking-wider">
+                            {yesNoAnswer === '是' ? '是 · YES' : '否 · NO'}
+                          </span>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex gap-3 items-start shrink-0 w-[324px] justify-center">
-                      {entry.cards.map((card, idx) => (
-                        <div key={idx} className="flex flex-col items-center">
-                          <div className="w-24 h-36 rounded-lg overflow-hidden border border-ink-600 bg-ink-950 shadow-lg">
-                            <img
-                              src={card.image}
-                              alt={card.nameZh}
-                              className="w-full h-full object-cover"
-                              style={{ transform: card.isReversed ? 'rotate(180deg)' : 'none' }}
-                            />
+                      {entry.cards.map((card, idx) => {
+                        const positionLabel = isTimeline ? spread.positions?.[idx] : null
+                        return (
+                          <div key={idx} className="flex flex-col items-center">
+                            {/* 時間流位置標籤(在縮圖上方) */}
+                            {positionLabel && (
+                              <p className="mb-1.5 font-serif-tc text-xs text-ember-300 tracking-widest">
+                                {positionLabel}
+                              </p>
+                            )}
+                            <div className="w-24 h-36 rounded-lg overflow-hidden border border-ink-600 bg-ink-950 shadow-lg">
+                              <img
+                                src={card.image}
+                                alt={card.nameZh}
+                                className="w-full h-full object-cover"
+                                style={{ transform: card.isReversed ? 'rotate(180deg)' : 'none' }}
+                              />
+                            </div>
+                            <p className="mt-2 text-xs text-cream-100 font-serif-tc">
+                              {card.nameZh}
+                            </p>
+                            <p className={`text-[10px] font-mono mt-0.5 ${
+                              card.isReversed ? 'text-blood-500' : 'text-ember-400'
+                            }`}>
+                              {card.isReversed ? '逆位' : '正位'}
+                            </p>
                           </div>
-                          <p className="mt-2 text-xs text-cream-100 font-serif-tc">
-                            {card.nameZh}
-                          </p>
-                          <p className={`text-[10px] font-mono mt-0.5 ${
-                            card.isReversed ? 'text-blood-500' : 'text-ember-400'
-                          }`}>
-                            {card.isReversed ? '逆位' : '正位'}
-                          </p>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
 
                     <span className={`text-cream-200/40 text-xs transition-transform self-start mt-1 shrink-0 ${

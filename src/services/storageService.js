@@ -16,11 +16,27 @@ export function getAllEntries() {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const entries = JSON.parse(raw)
+    // 向下相容:舊資料沒有 spread 欄位,根據 cards 數量推斷
+    const normalized = entries.map(entry => normalizeEntry(entry))
     // 按 createdAt 由新到舊排序
-    return entries.sort((a, b) => b.createdAt - a.createdAt)
+    return normalized.sort((a, b) => b.createdAt - a.createdAt)
   } catch (err) {
     console.error('讀取日記失敗:', err)
     return []
+  }
+}
+
+// 向下相容:幫舊日記補上 spread 欄位
+function normalizeEntry(entry) {
+  if (entry.spread) return entry  // 新資料,已有 spread
+
+  // 舊資料:依 cards 長度推斷
+  const cardCount = entry.cards?.length || 1
+  const inferredSpread = cardCount === 1 ? 'single' : 'triple'
+
+  return {
+    ...entry,
+    spread: inferredSpread,
   }
 }
 

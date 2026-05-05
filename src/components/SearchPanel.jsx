@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { cards } from '../data/cards'
+import { cards, SPREADS } from '../data/cards'
 
 /**
  * 搜尋面板
@@ -7,7 +7,7 @@ import { cards } from '../data/cards'
  * Props:
  * - isOpen: 是否展開
  * - onClose: 關閉
- * - filters: { text, scopes, cardIds }
+ * - filters: { text, scopes, cardIds, spreads }
  * - onChange: (newFilters) => void
  */
 function SearchPanel({ isOpen, onClose, filters, onChange }) {
@@ -26,6 +26,15 @@ function SearchPanel({ isOpen, onClose, filters, onChange }) {
     onChange({ ...filters, scopes: newScopes })
   }
 
+  // 牌陣篩選切換
+  const toggleSpread = (spreadId) => {
+    const currentSpreads = filters.spreads || []
+    const newSpreads = currentSpreads.includes(spreadId)
+      ? currentSpreads.filter(s => s !== spreadId)
+      : [...currentSpreads, spreadId]
+    onChange({ ...filters, spreads: newSpreads })
+  }
+
   // 卡牌篩選 - 加入
   const addCard = (cardId) => {
     if (filters.cardIds.includes(cardId)) return
@@ -40,7 +49,12 @@ function SearchPanel({ isOpen, onClose, filters, onChange }) {
 
   // 清除全部
   const clearAll = () => {
-    onChange({ text: '', scopes: ['question', 'interpretation', 'note', 'date'], cardIds: [] })
+    onChange({
+      text: '',
+      scopes: ['question', 'interpretation', 'note', 'date'],
+      cardIds: [],
+      spreads: [],
+    })
     setCardSearchInput('')
   }
 
@@ -71,6 +85,8 @@ function SearchPanel({ isOpen, onClose, filters, onChange }) {
     { id: 'interpretation', label: '解讀' },
     { id: 'note', label: '心情' },
   ]
+
+  const currentSpreads = filters.spreads || []
 
   return (
     <div className="bg-ink-900/80 backdrop-blur-sm border border-ember-400/30 rounded-2xl p-6 mb-6 animate-[fadeIn_0.3s_ease-out]">
@@ -120,6 +136,36 @@ function SearchPanel({ isOpen, onClose, filters, onChange }) {
             )
           })}
         </div>
+      </div>
+
+      {/* 牌陣篩選 */}
+      <div className="mb-5">
+        <label className="block text-cream-200/70 text-xs font-mono tracking-widest mb-2">
+          牌陣篩選
+        </label>
+        <div className="flex flex-wrap gap-2">
+          {SPREADS.map(spread => {
+            const active = currentSpreads.includes(spread.id)
+            return (
+              <button
+                key={spread.id}
+                onClick={() => toggleSpread(spread.id)}
+                className={`px-3 py-1.5 rounded-full text-xs font-serif-tc tracking-wider transition-colors ${
+                  active
+                    ? 'bg-ember-500/20 border border-ember-400 text-ember-300'
+                    : 'bg-ink-800 border border-ink-700 text-cream-200/50 hover:border-ink-600'
+                }`}
+              >
+                {active ? '✓ ' : ''}{spread.nameZh}{spread.subtitleZh ? ` (${spread.subtitleZh})` : ''}
+              </button>
+            )
+          })}
+        </div>
+        {currentSpreads.length === 0 && (
+          <p className="text-cream-200/30 text-[10px] mt-2 italic">
+            (不選 = 全部牌陣)
+          </p>
+        )}
       </div>
 
       {/* 牌面篩選 */}

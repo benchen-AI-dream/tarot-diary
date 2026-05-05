@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { drawRandomCards } from '../data/cards'
+import { drawRandomCards, SPREADS, SPREAD_TYPES, getSpreadById, getYesNoAnswer } from '../data/cards'
 import { interpretCards } from '../services/aiService'
 import { addEntry } from '../services/storageService'
 
@@ -9,7 +9,7 @@ function DrawPage() {
 
   // 表單狀態
   const [question, setQuestion] = useState('')
-  const [cardCount, setCardCount] = useState(1)
+  const [spreadId, setSpreadId] = useState(SPREAD_TYPES.SINGLE)
   const [autoInterpret, setAutoInterpret] = useState(true)
 
   // 抽牌狀態
@@ -23,10 +23,13 @@ function DrawPage() {
 
   // 日記狀態
   const [userNote, setUserNote] = useState('')
-  const [saveStatus, setSaveStatus] = useState('idle')  // 'idle' | 'saved'
+  const [saveStatus, setSaveStatus] = useState('idle')
+
+  // 取得當前牌陣資訊
+  const currentSpread = getSpreadById(spreadId)
 
   const handleDraw = () => {
-    const cards = drawRandomCards(cardCount)
+    const cards = drawRandomCards(currentSpread.cardCount, currentSpread.majorOnly)
     setDrawnCards(cards)
     setRevealedCount(0)
     setPhase('drawing')
@@ -58,7 +61,7 @@ function DrawPage() {
   const handleInterpret = async () => {
     setInterpretStatus('loading')
     try {
-      const result = await interpretCards(question, drawnCards)
+      const result = await interpretCards(question, drawnCards, spreadId)
       setInterpretation(result)
       setInterpretStatus('done')
     } catch (err) {
@@ -71,6 +74,7 @@ function DrawPage() {
   const handleSave = () => {
     addEntry({
       question: question.trim(),
+      spread: spreadId,
       cards: drawnCards.map(c => ({
         id: c.id,
         nameZh: c.nameZh,
@@ -91,11 +95,25 @@ function DrawPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
 
+  // 是否牌陣的答案
+  const yesNoAnswer = spreadId === SPREAD_TYPES.YESNO && drawnCards.length > 0
+    ? getYesNoAnswer(drawnCards[0])
+    : null
+
   // ===== 抽牌中 / 已揭示 =====
   if (phase === 'drawing' || phase === 'revealed') {
+    const cardCount = drawnCards.length
+
     return (
       <div className="min-h-screen px-6 pt-32 pb-16">
         <div className="max-w-5xl mx-auto">
+
+          {/* 牌陣標題 */}
+          <div className="text-center mb-6">
+            <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70 mb-2">
+              · {currentSpread.nameZh.toUpperCase().includes('無') ? 'FREE SPREAD' : currentSpread.id.toUpperCase()} · {currentSpread.nameZh}
+            </p>
+          </div>
 
           {question && (
             <div className="text-center mb-10">
@@ -113,8 +131,24 @@ function DrawPage() {
           }`}>
             {drawnCards.map((card, index) => {
               const isRevealed = index < revealedCount
+              const positionLabel = currentSpread.positions?.[index]  // 時間流的「過去/現在/未來」
+
               return (
                 <div key={card.id} className="flex flex-col items-center">
+                  {/* 時間流位置標籤(在牌的上方) */}
+                  {positionLabel && (
+                    <div className={`mb-3 transition-opacity duration-500 ${
+                      isRevealed ? 'opacity-100' : 'opacity-40'
+                    }`}>
+                      <p className="font-mono text-[10px] tracking-[0.3em] text-ember-400/70 text-center">
+                        · POSITION · 0{index + 1}
+                      </p>
+                      <p className="font-display text-2xl text-cream-50 text-center mt-1 tracking-widest">
+                        {positionLabel}
+                      </p>
+                    </div>
+                  )}
+
                   <div className="relative w-full aspect-[2/3]" style={{ perspective: '1200px' }}>
                     <div
                       className="relative w-full h-full transition-transform duration-700"
@@ -130,7 +164,7 @@ function DrawPage() {
                         <div className="absolute inset-3 rounded-lg border border-ember-500/30"></div>
                         <div className="relative">
                           <div className="w-16 h-16 rounded-full bg-gradient-to-br from-ember-400 to-ember-700 blur-xl opacity-60 absolute inset-0"></div>
-                          <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-ember-300 via-ember-500 to-ember-700 shadow-[0_0_30px_rgba(255,122,31,0.5)] flex items-center justify-center">
+                          <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-ember-300 via-ember-500 to-ember-700 shadow-[0_0_30px_rgba(212,165,116,0.5)] flex items-center justify-center">
                             <div className="w-8 h-8 rounded-full bg-ink-950/40"></div>
                           </div>
                         </div>
@@ -177,6 +211,26 @@ function DrawPage() {
             })}
           </div>
 
+          {/* 是否牌陣的醒目答案區 */}
+          {phase === 'revealed' && yesNoAnswer && (
+            <div className="max-w-xl mx-auto mb-10 animate-[fadeIn_0.6s_ease-out]">
+              <div className={`text-center py-10 rounded-2xl border-2 ${
+                yesNoAnswer === '是'
+                  ? 'border-ember-400 bg-ember-500/10 shadow-[0_0_50px_rgba(212,165,116,0.25)]'
+                  : 'border-blood-600/60 bg-blood-600/10 shadow-[0_0_50px_rgba(184,90,74,0.2)]'
+              }`}>
+                <p className="font-mono text-xs tracking-[0.4em] text-cream-200/60 mb-3">
+                  · ANSWER · 牌面回應
+                </p>
+                <p className={`font-display text-7xl font-bold tracking-widest ${
+                  yesNoAnswer === '是' ? 'text-ember-300' : 'text-blood-500'
+                }`}>
+                  {yesNoAnswer === '是' ? 'YES · 是' : 'NO · 否'}
+                </p>
+              </div>
+            </div>
+          )}
+
           {phase === 'revealed' && (
             <div className="animate-[fadeIn_0.6s_ease-out] max-w-3xl mx-auto">
 
@@ -185,7 +239,7 @@ function DrawPage() {
                 <div className="text-center mb-8">
                   <button
                     onClick={handleInterpret}
-                    className="px-8 py-3 bg-ember-500/15 border border-ember-400 text-ember-200 rounded-xl font-mono text-xs tracking-[0.3em] hover:bg-ember-500/25 transition-colors shadow-[0_0_25px_rgba(255,122,31,0.2)]"
+                    className="px-8 py-3 bg-ember-500/15 border border-ember-400 text-ember-200 rounded-xl font-mono text-xs tracking-[0.3em] hover:bg-ember-500/25 transition-colors shadow-[0_0_25px_rgba(212,165,116,0.2)]"
                   >
                     · INTERPRET · 開始解讀
                   </button>
@@ -235,9 +289,6 @@ function DrawPage() {
                   <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70 mb-3">
                     · YOUR REFLECTION · 你的紀錄
                   </p>
-                  <p className="text-cream-200/40 text-xs mb-4">
-                    寫下你自己的解讀、心情、或對牌面的想法⋯⋯
-                  </p>
                   <textarea
                     value={userNote}
                     onChange={(e) => setUserNote(e.target.value)}
@@ -247,22 +298,16 @@ function DrawPage() {
                     className="w-full bg-ink-950/50 border border-ink-600 focus:border-ember-400 rounded-xl px-4 py-3 text-cream-50 placeholder-cream-200/30 outline-none transition-colors resize-none font-serif-tc disabled:opacity-60"
                   />
 
-                  {/* 保存按鈕 / 已保存提示 */}
-                  <div className="mt-5 flex items-center justify-between">
+                  <div className="mt-5 flex items-center justify-end">
                     {saveStatus === 'idle' ? (
-                      <>
-                        <p className="text-cream-200/40 text-xs">
-                          保存後可在「日記」頁面查看與編輯
-                        </p>
-                        <button
-                          onClick={handleSave}
-                          className="px-6 py-2.5 bg-ember-500 hover:bg-ember-400 text-ink-950 rounded-xl font-mono text-xs tracking-[0.3em] font-bold shadow-[0_0_25px_rgba(255,122,31,0.3)] transition-colors"
-                        >
-                          · SAVE · 保存
-                        </button>
-                      </>
+                      <button
+                        onClick={handleSave}
+                        className="px-6 py-2.5 bg-ember-500 hover:bg-ember-400 text-ink-950 rounded-xl font-mono text-xs tracking-[0.3em] font-bold shadow-[0_0_25px_rgba(212,165,116,0.3)] transition-colors"
+                      >
+                        · SAVE · 保存
+                      </button>
                     ) : (
-                      <>
+                      <div className="flex items-center justify-between w-full">
                         <p className="text-ember-400 text-sm flex items-center gap-2">
                           <span className="w-2 h-2 rounded-full bg-ember-400 shadow-[0_0_10px_rgba(212,165,116,0.6)]"></span>
                           已保存到日記
@@ -273,7 +318,7 @@ function DrawPage() {
                         >
                           · VIEW · 查看日記
                         </button>
-                      </>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -328,27 +373,31 @@ function DrawPage() {
             />
           </div>
 
+          {/* 牌陣選擇:2x2 */}
           <div>
             <label className="block font-mono text-xs tracking-[0.3em] text-ember-400/80 mb-3">
-              · NUMBER OF CARDS
+              · CHOOSE SPREAD · 選擇牌陣
             </label>
             <div className="grid grid-cols-2 gap-3">
-              {[1, 3].map((n) => (
-                <button
-                  key={n}
-                  onClick={() => setCardCount(n)}
-                  className={`relative py-5 rounded-xl border transition-all ${
-                    cardCount === n
-                      ? 'bg-ember-500/15 border-ember-400 text-ember-200 shadow-[0_0_25px_rgba(255,122,31,0.2)]'
-                      : 'bg-ink-950/40 border-ink-600 text-cream-200/50 hover:border-ink-500 hover:text-cream-100'
-                  }`}
-                >
-                  <div className="font-display text-2xl font-bold">{n}</div>
-                  <div className="font-mono text-[10px] tracking-[0.2em] mt-1 opacity-70">
-                    {n === 1 ? 'SINGLE · 單張' : 'TRIPLE · 三張'}
-                  </div>
-                </button>
-              ))}
+              {SPREADS.map((spread) => {
+                const isSelected = spreadId === spread.id
+                return (
+                  <button
+                    key={spread.id}
+                    onClick={() => setSpreadId(spread.id)}
+                    className={`relative py-5 px-4 rounded-xl border transition-all text-left ${
+                      isSelected
+                        ? 'bg-ember-500/15 border-ember-400 text-ember-200 shadow-[0_0_25px_rgba(212,165,116,0.2)]'
+                        : 'bg-ink-950/40 border-ink-600 text-cream-200/50 hover:border-ink-500 hover:text-cream-100'
+                    }`}
+                  >
+                    <div className="font-serif-tc text-base">{spread.nameZh}</div>
+                    <div className="font-mono text-[10px] tracking-[0.2em] mt-1 opacity-70">
+                      {spread.subtitleZh}
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -386,7 +435,7 @@ function DrawPage() {
         <div className="mt-10 flex justify-center">
           <button
             onClick={handleDraw}
-            className="group relative px-12 py-5 bg-gradient-to-br from-ember-400 to-ember-600 hover:from-ember-300 hover:to-ember-500 text-ink-950 rounded-2xl font-display text-lg tracking-[0.3em] font-bold shadow-[0_0_50px_rgba(255,122,31,0.4)] hover:shadow-[0_0_70px_rgba(255,122,31,0.6)] transition-all duration-300"
+            className="group relative px-12 py-5 bg-gradient-to-br from-ember-400 to-ember-600 hover:from-ember-300 hover:to-ember-500 text-ink-950 rounded-2xl font-display text-lg tracking-[0.3em] font-bold shadow-[0_0_50px_rgba(212,165,116,0.4)] hover:shadow-[0_0_70px_rgba(212,165,116,0.6)] transition-all duration-300"
           >
             <span className="relative z-10">D R A W</span>
           </button>

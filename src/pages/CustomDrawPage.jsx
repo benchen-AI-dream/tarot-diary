@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import CardPicker from '../components/CardPicker'
 import { interpretCards } from '../services/aiService'
 import { addEntry } from '../services/storageService'
+import { SPREADS, SPREAD_TYPES, getSpreadById, getYesNoAnswer } from '../data/cards'
 
 function CustomDrawPage() {
   const navigate = useNavigate()
 
   const [question, setQuestion] = useState('')
-  const [cardCount, setCardCount] = useState(1)
+  const [spreadId, setSpreadId] = useState(SPREAD_TYPES.SINGLE)
   const [autoInterpret, setAutoInterpret] = useState(true)
 
   const [selectedCards, setSelectedCards] = useState([])
@@ -21,6 +22,10 @@ function CustomDrawPage() {
 
   const [userNote, setUserNote] = useState('')
   const [savedId, setSavedId] = useState(null)
+
+  // 取得當前牌陣資訊
+  const currentSpread = getSpreadById(spreadId)
+  const cardCount = currentSpread.cardCount
 
   const startSelecting = () => {
     setSelectedCards([])
@@ -72,7 +77,7 @@ function CustomDrawPage() {
     setIsInterpreting(true)
     setShowInterpretation(true)
     try {
-      const result = await interpretCards(question, cards)
+      const result = await interpretCards(question, cards, spreadId)
       setInterpretation(result)
     } catch (err) {
       console.error(err)
@@ -88,6 +93,7 @@ function CustomDrawPage() {
   const saveJournal = () => {
     const entry = addEntry({
       question: question.trim(),
+      spread: spreadId,
       cards: selectedCards,
       interpretation,
       userNote: userNote.trim(),
@@ -100,6 +106,12 @@ function CustomDrawPage() {
     .map((c, idx) => idx === editingIndex ? null : c.id)
     .filter(Boolean)
 
+  // 是否牌陣的答案
+  const yesNoAnswer = spreadId === SPREAD_TYPES.YESNO && selectedCards.length > 0
+    ? getYesNoAnswer(selectedCards[0])
+    : null
+
+  // ===== 設定階段:還沒開始選牌 =====
   if (selectedCards.length === 0 && !showPicker) {
     return (
       <div className="min-h-screen px-6 pt-32 pb-16">
@@ -130,37 +142,33 @@ function CustomDrawPage() {
             />
           </div>
 
+          {/* 牌陣選擇:2x2 */}
           <div className="mb-6">
             <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70 mb-3">
-              · NUMBER OF CARDS
+              · CHOOSE SPREAD · 選擇牌陣
             </p>
             <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => setCardCount(1)}
-                className={`p-6 rounded-2xl border-2 transition-all ${
-                  cardCount === 1
-                    ? 'bg-ember-500/10 border-ember-400'
-                    : 'bg-ink-900/60 border-ink-700 hover:border-ink-600'
-                }`}
-              >
-                <p className="font-display text-3xl text-cream-50 mb-1">1</p>
-                <p className="font-mono text-xs tracking-[0.3em] text-cream-200/60">
-                  SINGLE 單張
-                </p>
-              </button>
-              <button
-                onClick={() => setCardCount(3)}
-                className={`p-6 rounded-2xl border-2 transition-all ${
-                  cardCount === 3
-                    ? 'bg-ember-500/10 border-ember-400'
-                    : 'bg-ink-900/60 border-ink-700 hover:border-ink-600'
-                }`}
-              >
-                <p className="font-display text-3xl text-cream-50 mb-1">3</p>
-                <p className="font-mono text-xs tracking-[0.3em] text-cream-200/60">
-                  TRIPLE 三張
-                </p>
-              </button>
+              {SPREADS.map((spread) => {
+                const isSelected = spreadId === spread.id
+                return (
+                  <button
+                    key={spread.id}
+                    onClick={() => setSpreadId(spread.id)}
+                    className={`relative py-5 px-4 rounded-2xl border-2 transition-all text-left ${
+                      isSelected
+                        ? 'bg-ember-500/10 border-ember-400'
+                        : 'bg-ink-900/60 border-ink-700 hover:border-ink-600'
+                    }`}
+                  >
+                    <div className="font-serif-tc text-base text-cream-50">
+                      {spread.nameZh}
+                    </div>
+                    <div className="font-mono text-[10px] tracking-[0.2em] mt-1 text-cream-200/60">
+                      {spread.subtitleZh}
+                    </div>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -206,7 +214,7 @@ function CustomDrawPage() {
 
         <div className="text-center mb-10">
           <p className="font-mono text-xs tracking-[0.4em] text-ember-400/70 mb-3">
-            · YOUR SELECTION
+            · {currentSpread.nameZh.includes('無') ? 'YOUR SELECTION' : currentSpread.id.toUpperCase()} · {currentSpread.nameZh}
           </p>
           {question && (
             <p className="font-serif-tc text-cream-100 text-lg leading-relaxed">
@@ -218,40 +226,75 @@ function CustomDrawPage() {
         <div className={`grid gap-4 mb-10 ${
           selectedCards.length === 1 ? 'grid-cols-1 max-w-xs mx-auto' : 'grid-cols-3'
         }`}>
-          {selectedCards.map((card, idx) => (
-            <div key={idx} className="text-center">
-              <div onClick={() => editCard(idx)} className="cursor-pointer group">
-                <div className="aspect-[2/3] rounded-xl overflow-hidden border-2 border-ink-700 group-hover:border-ember-400 bg-ink-950 mb-3 transition-colors">
-                  <img
-                    src={card.image}
-                    alt={card.nameZh}
-                    className="w-full h-full object-cover"
-                    style={{ transform: card.isReversed ? 'rotate(180deg)' : 'none' }}
-                  />
+          {selectedCards.map((card, idx) => {
+            const positionLabel = currentSpread.positions?.[idx]
+            return (
+              <div key={idx} className="text-center">
+                {/* 時間流位置標籤 */}
+                {positionLabel && (
+                  <div className="mb-3">
+                    <p className="font-mono text-[10px] tracking-[0.3em] text-ember-400/70 text-center">
+                      · POSITION · 0{idx + 1}
+                    </p>
+                    <p className="font-display text-2xl text-cream-50 text-center mt-1 tracking-widest">
+                      {positionLabel}
+                    </p>
+                  </div>
+                )}
+
+                <div onClick={() => editCard(idx)} className="cursor-pointer group">
+                  <div className="aspect-[2/3] rounded-xl overflow-hidden border-2 border-ink-700 group-hover:border-ember-400 bg-ink-950 mb-3 transition-colors">
+                    <img
+                      src={card.image}
+                      alt={card.nameZh}
+                      className="w-full h-full object-cover"
+                      style={{ transform: card.isReversed ? 'rotate(180deg)' : 'none' }}
+                    />
+                  </div>
+                  <p className="text-xs font-mono tracking-widest text-cream-200/40">
+                    CARD {String(idx + 1).padStart(2, '0')}
+                  </p>
+                  <p className="font-display text-xl text-cream-50 mt-1">
+                    {card.nameEn}
+                  </p>
+                  <p className="font-serif-tc text-cream-100 mt-1">
+                    {card.nameZh}
+                  </p>
+                  <span className={`inline-block mt-2 px-3 py-1 rounded-full text-[10px] font-mono tracking-[0.3em] border ${
+                    card.isReversed
+                      ? 'border-blood-500/60 text-blood-500 bg-blood-600/10'
+                      : 'border-ember-400/60 text-ember-300 bg-ember-500/10'
+                  }`}>
+                    {card.isReversed ? 'REVERSED 逆位' : 'UPRIGHT 正位'}
+                  </span>
+                  <p className="text-cream-200/30 text-[10px] mt-2 group-hover:text-ember-400/60 transition-colors">
+                    點擊修改
+                  </p>
                 </div>
-                <p className="text-xs font-mono tracking-widest text-cream-200/40">
-                  CARD {String(idx + 1).padStart(2, '0')}
-                </p>
-                <p className="font-display text-xl text-cream-50 mt-1">
-                  {card.nameEn}
-                </p>
-                <p className="font-serif-tc text-cream-100 mt-1">
-                  {card.nameZh}
-                </p>
-                <span className={`inline-block mt-2 px-3 py-1 rounded-full text-[10px] font-mono tracking-[0.3em] border ${
-                  card.isReversed
-                    ? 'border-blood-500/60 text-blood-500 bg-blood-600/10'
-                    : 'border-ember-400/60 text-ember-300 bg-ember-500/10'
-                }`}>
-                  {card.isReversed ? 'REVERSED 逆位' : 'UPRIGHT 正位'}
-                </span>
-                <p className="text-cream-200/30 text-[10px] mt-2 group-hover:text-ember-400/60 transition-colors">
-                  點擊修改
-                </p>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
+
+        {/* 是否牌陣的醒目答案區 */}
+        {yesNoAnswer && selectedCards.length > 0 && (
+          <div className="max-w-xl mx-auto mb-10 animate-[fadeIn_0.6s_ease-out]">
+            <div className={`text-center py-10 rounded-2xl border-2 ${
+              yesNoAnswer === '是'
+                ? 'border-ember-400 bg-ember-500/10 shadow-[0_0_50px_rgba(212,165,116,0.25)]'
+                : 'border-blood-600/60 bg-blood-600/10 shadow-[0_0_50px_rgba(184,90,74,0.2)]'
+            }`}>
+              <p className="font-mono text-xs tracking-[0.4em] text-cream-200/60 mb-3">
+                · ANSWER · 牌面回應
+              </p>
+              <p className={`font-display text-7xl font-bold tracking-widest ${
+                yesNoAnswer === '是' ? 'text-ember-300' : 'text-blood-500'
+              }`}>
+                {yesNoAnswer === '是' ? 'YES · 是' : 'NO · 否'}
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="text-center mb-8">
           <button
@@ -332,6 +375,8 @@ function CustomDrawPage() {
           cardIndex={editingIndex !== null ? editingIndex : selectedCards.length}
           totalCount={cardCount}
           excludeIds={excludeIds}
+          majorOnly={currentSpread.majorOnly}
+          positionLabel={currentSpread.positions?.[editingIndex !== null ? editingIndex : selectedCards.length]}
           onConfirm={handlePickerConfirm}
           onCancel={() => {
             if (selectedCards.length === 0) {

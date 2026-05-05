@@ -850,15 +850,16 @@ export const cards = [
   },
 ]
 
-// 工具函數：根據 id 找牌
-export function getCardById(id) {
-  return cards.find(card => card.id === id)
-}
-
 // 工具函數：隨機抽 n 張不重複的牌（含正逆位）
-export function drawRandomCards(n) {
+// majorOnly: true 表示只從大阿爾卡那抽牌(用於是否牌陣)
+export function drawRandomCards(n, majorOnly = false) {
+  // 根據 majorOnly 過濾牌池
+  const pool = majorOnly
+    ? cards.filter(c => c.arcana === 'major')
+    : [...cards]
+
   // 洗牌（Fisher-Yates shuffle）
-  const shuffled = [...cards]
+  const shuffled = [...pool]
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]
@@ -868,6 +869,60 @@ export function drawRandomCards(n) {
     ...card,
     isReversed: Math.random() < 0.5,
   }))
+}
+
+// ============================================================
+// 牌陣定義
+// ============================================================
+
+export const SPREAD_TYPES = {
+  SINGLE: 'single',         // 無牌陣(1 張)
+  TRIPLE: 'triple',         // 無牌陣(3 張)
+  YESNO: 'yesno',           // 是否牌陣(1 張大牌)
+  TIMELINE: 'timeline',     // 時間流牌陣(3 張)
+}
+
+// 牌陣詳細資訊(顯示用)
+export const SPREADS = [
+  {
+    id: SPREAD_TYPES.SINGLE,
+    nameZh: '無牌陣（ 1 張）',
+    cardCount: 1,
+    majorOnly: false,
+    positions: null,  // 沒有特定位置意義
+  },
+  {
+    id: SPREAD_TYPES.TRIPLE,
+    nameZh: '無牌陣（ 3 張）',
+    cardCount: 3,
+    majorOnly: false,
+    positions: null,
+  },
+  {
+    id: SPREAD_TYPES.YESNO,
+    nameZh: '是否牌陣（ 1 張）',
+    cardCount: 1,
+    majorOnly: true,  // 只抽大牌
+    positions: null,
+  },
+  {
+    id: SPREAD_TYPES.TIMELINE,
+    nameZh: '時間流牌陣（ 3 張）',
+    cardCount: 3,
+    majorOnly: false,
+    positions: ['過去', '現在', '未來'],  // 三個位置的意義
+  },
+]
+
+// 工具:依 id 取得牌陣資訊
+export function getSpreadById(spreadId) {
+  return SPREADS.find(s => s.id === spreadId) || SPREADS[0]
+}
+
+// 工具:是否牌陣的答案計算(正位=是、逆位=否)
+export function getYesNoAnswer(card) {
+  if (!card) return null
+  return card.isReversed ? '否' : '是'
 }
 // ============================================================
 // 手動選牌專用：依條件查詢牌
