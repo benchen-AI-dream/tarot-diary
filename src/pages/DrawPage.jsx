@@ -27,6 +27,7 @@ function DrawPage() {
 
   // 取得當前牌陣資訊
   const currentSpread = getSpreadById(spreadId)
+  const spreadCode = currentSpread.id.replace(/_/g, ' ').toUpperCase()
 
   const handleDraw = () => {
     const cards = drawRandomCards(currentSpread.cardCount, currentSpread.majorOnly)
@@ -111,7 +112,7 @@ function DrawPage() {
           {/* 牌陣標題 */}
           <div className="text-center mb-6">
             <p className="font-mono text-xs tracking-[0.3em] text-ember-400/70 mb-2">
-              · {currentSpread.nameZh.toUpperCase().includes('無') ? 'FREE SPREAD' : currentSpread.id.toUpperCase()} · {currentSpread.nameZh}
+              · {currentSpread.nameZh.toUpperCase().includes('無') ? 'FREE SPREAD' : spreadCode} · {currentSpread.nameZh}
             </p>
           </div>
 
@@ -127,7 +128,11 @@ function DrawPage() {
           )}
 
           <div className={`grid gap-6 mb-12 justify-center ${
-            cardCount === 1 ? 'grid-cols-1 max-w-xs mx-auto' : 'grid-cols-1 sm:grid-cols-3'
+            cardCount === 1
+              ? 'grid-cols-1 max-w-xs mx-auto'
+              : cardCount === 5
+              ? 'grid-cols-1 max-w-xs mx-auto sm:max-w-none sm:grid-cols-3 lg:grid-cols-5'
+              : 'grid-cols-1 sm:grid-cols-3'
           }`}>
             {drawnCards.map((card, index) => {
               const isRevealed = index < revealedCount

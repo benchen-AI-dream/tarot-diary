@@ -880,6 +880,7 @@ export const SPREAD_TYPES = {
   TRIPLE: 'triple',         // 無牌陣(3 張)
   YESNO: 'yesno',           // 是否牌陣(1 張大牌)
   TIMELINE: 'timeline',     // 時間流牌陣(3 張)
+  NEXT_STEP: 'next_step',   // 下一步牌陣(5 張)
 }
 
 // 牌陣詳細資訊(顯示用)
@@ -911,6 +912,13 @@ export const SPREADS = [
     cardCount: 3,
     majorOnly: false,
     positions: ['過去', '現在', '未來'],  // 三個位置的意義
+  },
+  {
+    id: SPREAD_TYPES.NEXT_STEP,
+    nameZh: '下一步牌陣（ 5 張）',
+    cardCount: 5,
+    majorOnly: false,
+    positions: ['現狀 / 原因', '選擇路徑', '放棄路徑', '導向結果 A', '導向結果 B'],
   },
 ]
 

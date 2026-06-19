@@ -222,7 +222,8 @@ function JournalPage() {
             // 牌陣資訊
             const spread = getSpreadById(entry.spread || 'single')
             const isYesNo = entry.spread === SPREAD_TYPES.YESNO
-            const isTimeline = entry.spread === SPREAD_TYPES.TIMELINE
+            const hasPositions = Array.isArray(spread.positions)
+            const hasManyCards = entry.cards.length > 3
             const yesNoAnswer = isYesNo && entry.cards.length > 0
               ? getYesNoAnswer(entry.cards[0])
               : null
@@ -243,7 +244,7 @@ function JournalPage() {
                     <span className={`px-3 py-1 rounded-full text-[10px] font-mono tracking-[0.3em] border ${
                       isYesNo
                         ? 'bg-ember-500/10 border-ember-400/50 text-ember-300'
-                        : isTimeline
+                        : hasPositions
                         ? 'bg-ember-500/10 border-ember-400/50 text-ember-300'
                         : 'bg-ink-800 border-ink-600 text-cream-200/50'
                     }`}>
@@ -254,7 +255,7 @@ function JournalPage() {
                     </p>
                   </div>
 
-                  <div className="flex items-stretch gap-6">
+                  <div className="flex flex-col lg:flex-row items-stretch gap-6">
                     <div className="flex-1 min-w-0">
                       <div className="font-serif-tc">
                         {entry.question ? (
@@ -285,18 +286,22 @@ function JournalPage() {
                       )}
                     </div>
 
-                    <div className="flex gap-3 items-start shrink-0 w-[324px] justify-center">
+                    <div className={`items-start shrink-0 justify-center ${
+                      hasManyCards
+                        ? 'grid grid-cols-5 gap-2 w-full max-w-[420px] lg:w-[420px]'
+                        : 'flex gap-3 w-full lg:w-[324px]'
+                    }`}>
                       {entry.cards.map((card, idx) => {
-                        const positionLabel = isTimeline ? spread.positions?.[idx] : null
+                        const positionLabel = hasPositions ? spread.positions?.[idx] : null
                         return (
                           <div key={idx} className="flex flex-col items-center">
                             {/* 時間流位置標籤(在縮圖上方) */}
                             {positionLabel && (
-                              <p className="mb-1.5 font-serif-tc text-xs text-ember-300 tracking-widest">
+                              <p className="mb-1.5 font-serif-tc text-xs text-ember-300 tracking-widest text-center">
                                 {positionLabel}
                               </p>
                             )}
-                            <div className="w-24 h-36 rounded-lg overflow-hidden border border-ink-600 bg-ink-950 shadow-lg">
+                            <div className={`${hasManyCards ? 'w-16 h-24' : 'w-24 h-36'} rounded-lg overflow-hidden border border-ink-600 bg-ink-950 shadow-lg`}>
                               <img
                                 src={card.image}
                                 alt={card.nameZh}

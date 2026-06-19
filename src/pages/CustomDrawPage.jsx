@@ -26,6 +26,7 @@ function CustomDrawPage() {
   // 取得當前牌陣資訊
   const currentSpread = getSpreadById(spreadId)
   const cardCount = currentSpread.cardCount
+  const spreadCode = currentSpread.id.replace(/_/g, ' ').toUpperCase()
 
   const startSelecting = () => {
     setSelectedCards([])
@@ -214,7 +215,7 @@ function CustomDrawPage() {
 
         <div className="text-center mb-10">
           <p className="font-mono text-xs tracking-[0.4em] text-ember-400/70 mb-3">
-            · {currentSpread.nameZh.includes('無') ? 'YOUR SELECTION' : currentSpread.id.toUpperCase()} · {currentSpread.nameZh}
+            · {currentSpread.nameZh.includes('無') ? 'YOUR SELECTION' : spreadCode} · {currentSpread.nameZh}
           </p>
           {question && (
             <p className="font-serif-tc text-cream-100 text-lg leading-relaxed">
@@ -224,7 +225,11 @@ function CustomDrawPage() {
         </div>
 
         <div className={`grid gap-4 mb-10 ${
-          selectedCards.length === 1 ? 'grid-cols-1 max-w-xs mx-auto' : 'grid-cols-3'
+          selectedCards.length === 1
+            ? 'grid-cols-1 max-w-xs mx-auto'
+            : selectedCards.length === 5
+            ? 'grid-cols-1 max-w-xs mx-auto sm:max-w-none sm:grid-cols-3 lg:grid-cols-5'
+            : 'grid-cols-3'
         }`}>
           {selectedCards.map((card, idx) => {
             const positionLabel = currentSpread.positions?.[idx]
